@@ -1,3 +1,6 @@
+import argparse
+from pathlib import Path
+
 import torch
 from transformers import GPT2LMHeadModel
 
@@ -49,7 +52,10 @@ def load_gpt2_weights(model, model_size="gpt2", verbose=False):
             "Build the model with gpt2_config() (qkv_bias=True) before loading."
         )
 
-    hf = GPT2LMHeadModel.from_pretrained(model_size)
+    try:
+        hf = GPT2LMHeadModel.from_pretrained(model_size, local_files_only=True)
+    except OSError:
+        hf = GPT2LMHeadModel.from_pretrained(model_size)
     sd = hf.state_dict()
 
     with torch.no_grad():
@@ -102,3 +108,47 @@ def load_gpt2_weights(model, model_size="gpt2", verbose=False):
             )
 
     return model
+
+
+def save_gpt2_checkpoint(
+    model_size="gpt2",
+    output_path="checkpoints/gpt2_pretrained.pt",
+    verbose=True,
+):
+    """Instantiate GPTModel, load official GPT-2 weights, and save a checkpoint."""
+    from src.model.gpt_model import GPTModel
+
+    cfg = gpt2_config(model_size)
+    model = GPTModel(cfg)
+    load_gpt2_weights(model, model_size=model_size, verbose=verbose)
+
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "model_state": model.state_dict(),
+            "config": cfg,
+            "model_size": model_size,
+        },
+        path,
+    )
+    return model, cfg, path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Load official GPT-2 weights into GPTModel.")
+    parser.add_argument("--model-size", default="gpt2", choices=sorted(GPT2_SIZES))
+    parser.add_argument("--output", default="checkpoints/gpt2_pretrained.pt")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args()
+
+    _, _, path = save_gpt2_checkpoint(
+        model_size=args.model_size,
+        output_path=args.output,
+        verbose=not args.quiet,
+    )
+    print(f"Saved {args.model_size} weights to {path}")
+
+
+if __name__ == "__main__":
+    main()
