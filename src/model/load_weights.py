@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 
 import torch
@@ -135,20 +134,6 @@ def save_gpt2_checkpoint(
     return model, cfg, path
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Load official GPT-2 weights into GPTModel.")
-    parser.add_argument("--model-size", default="gpt2", choices=sorted(GPT2_SIZES))
-    parser.add_argument("--output", default="checkpoints/gpt2_pretrained.pt")
-    parser.add_argument("--quiet", action="store_true")
-    args = parser.parse_args()
-
-    _, _, path = save_gpt2_checkpoint(
-        model_size=args.model_size,
-        output_path=args.output,
-        verbose=not args.quiet,
-    )
-    print(f"Saved {args.model_size} weights to {path}")
-
-
 if __name__ == "__main__":
-    main()
+    _, _, path = save_gpt2_checkpoint()
+    print(f"Saved gpt2 weights to {path}")
